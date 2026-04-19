@@ -1,0 +1,36 @@
+{
+  "_$ver": 1,
+  "_$id": "d3bno0r9",
+  "_$type": "GWidget",
+  "name": "Root",
+  "width": 200,
+  "height": 200,
+  "background": {
+    "_$type": "DrawRectCmd",
+    "fillColor": "rgba(125,125,125,0.21568627450980393)"
+  },
+  "_$comp": [
+    {
+      "_$type": "61b3472b-e595-4359-9bf2-2f6cdd8253c4",
+      "scriptPath": "prefabs/JoyStick/JoyStickScript.ts",
+      "text": ""
+    }
+  ],
+  "_$child": [
+    {
+      "_$id": "zz487h6f",
+      "_$type": "GWidget",
+      "name": "axis",
+      "x": 100,
+      "y": 100,
+      "width": 80,
+      "height": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "background": {
+        "_$type": "DrawRectCmd",
+        "fillColor": "#ffffff"
+      }
+    }
+  ]
+}

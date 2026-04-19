@@ -1,0 +1,16 @@
+{
+  "resolution": {
+    "backgroundColor": "#444444"
+  },
+  "modules": {
+    "laya.ui": true,
+    "laya.d3": true
+  },
+  "addons": {
+    "laya.ui": "ui2"
+  },
+  "splash": {
+    "fit": "center"
+  },
+  "stat": true
+}
