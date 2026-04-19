@@ -1,5 +1,6 @@
 const { regClass, property } = Laya;
 import NES from "./nes/nes";
+import Controller, { ButtonKey } from "./nes/controller";
 @regClass()
 export class GameScript extends Laya.Script {
     //declare owner : Laya.Sprite3D;
@@ -10,8 +11,13 @@ export class GameScript extends Laya.Script {
     texture2D: Laya.Texture2D
     texture: Laya.Texture;
     pixelBuffer: Uint8Array;
-    nes: any;
-
+    nes: NES;
+    buttons: []
+    currentDirectionButtons: ButtonKey[] = [];
+    lastPrintTime: number = performance.now();
+    frameCount: number = 0;
+    totalFrameTime: number = 0;
+    totalOnFrameTime: number = 0;
     //组件被激活后执行，此时所有节点和组件均已创建完毕，此方法只执行一次
     onAwake(): void {
         this.texture2D = new Laya.Texture2D(256, 240, Laya.TextureFormat.R8G8B8A8, false, false);
@@ -22,11 +28,9 @@ export class GameScript extends Laya.Script {
             onFrame: this.onFrame.bind(this)
         };
         this.nes = new NES(opts);
-        Laya.stage.on("JoyStickAngle", this, (angle: number) => {
-            console.log("GameScript received JoyStickAngle:", angle);
-        });
     }
     onFrame(frameBuffer: Uint32Array) {
+        const start = performance.now();
         // Convert BGR to RGBA (assuming NES outputs BGR)
         for (let i = 0; i < frameBuffer.length; i++) {
             const color = frameBuffer[i];
@@ -42,10 +46,60 @@ export class GameScript extends Laya.Script {
         }
         this.texture2D.setPixelsData(this.pixelBuffer, false, false);
         this.window.texture = this.texture;
+        const end = performance.now();
+        this.totalOnFrameTime += end - start;
     }
     onLoaded(source: any): void {
         this.data = source.data;
         this.nes.loadROM(this.data);
+        Laya.stage.on("JoyStickAngle", this, (angle: number) => {
+            // 先抬起所有当前的方向按钮
+            for (const btn of this.currentDirectionButtons) {
+                this.nes.buttonUp(1, btn);
+            }
+            this.currentDirectionButtons = [];
+            if (angle !== -1) {
+                const buttons: ButtonKey[] = [];
+                if (angle === 0) buttons.push(Controller.BUTTON_DOWN);
+                else if (angle === 45) { buttons.push(Controller.BUTTON_DOWN, Controller.BUTTON_RIGHT); }
+                else if (angle === 90) buttons.push(Controller.BUTTON_RIGHT);
+                else if (angle === 135) { buttons.push(Controller.BUTTON_UP, Controller.BUTTON_RIGHT); }
+                else if (angle === 180) buttons.push(Controller.BUTTON_UP);
+                else if (angle === 225) { buttons.push(Controller.BUTTON_UP, Controller.BUTTON_LEFT); }
+                else if (angle === 270) buttons.push(Controller.BUTTON_LEFT);
+                else if (angle === 315) { buttons.push(Controller.BUTTON_DOWN, Controller.BUTTON_LEFT); }
+                else return; // 忽略其他角度
+                for (const btn of buttons) {
+                    this.nes.buttonDown(1, btn);
+                }
+                this.currentDirectionButtons = buttons;
+            }
+            // 当 angle === -1 时，所有方向按钮已抬起
+        });
+        Laya.stage.on("StartDown", this, () => {
+            this.nes.buttonDown(1, Controller.BUTTON_START)
+        });
+        Laya.stage.on("StartUp", this, () => {
+            this.nes.buttonUp(1, Controller.BUTTON_START)
+        });
+        Laya.stage.on("SelectDown", this, () => {
+            this.nes.buttonDown(1, Controller.BUTTON_SELECT)
+        });
+        Laya.stage.on("SelectUp", this, () => {
+            this.nes.buttonUp(1, Controller.BUTTON_SELECT)
+        });
+        Laya.stage.on("ADown", this, () => {
+            this.nes.buttonDown(1, Controller.BUTTON_A)
+        });
+        Laya.stage.on("AUp", this, () => {
+            this.nes.buttonUp(1, Controller.BUTTON_A)
+        });
+        Laya.stage.on("BDown", this, () => {
+            this.nes.buttonDown(1, Controller.BUTTON_B)
+        });
+        Laya.stage.on("BUp", this, () => {
+            this.nes.buttonUp(1, Controller.BUTTON_B)
+        });
 
     }
     //组件被启用后执行，例如节点被添加到舞台后
@@ -65,7 +119,18 @@ export class GameScript extends Laya.Script {
     //每帧更新时执行，尽量不要在这里写大循环逻辑或者使用getComponent方法
     onUpdate(): void {
         if (this.data) {
+            const start = performance.now();
             this.nes.frame();
+            const end = performance.now();
+            this.totalFrameTime += end - start;
+            this.frameCount++;
+            if (performance.now() - this.lastPrintTime > 1000) {
+                console.log(`平均模拟时间: ${(this.totalFrameTime / this.frameCount).toFixed(2)} ms, 平均图像处理时间: ${(this.totalOnFrameTime / this.frameCount).toFixed(2)} ms`);
+                this.lastPrintTime = performance.now();
+                this.frameCount = 0;
+                this.totalFrameTime = 0;
+                this.totalOnFrameTime = 0;
+            }
         }
     }
 

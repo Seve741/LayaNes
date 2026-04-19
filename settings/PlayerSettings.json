@@ -1,5 +1,6 @@
 {
   "resolution": {
+    "screenMode": "horizontal",
     "backgroundColor": "#444444"
   },
   "modules": {
